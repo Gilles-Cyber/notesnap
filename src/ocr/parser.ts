@@ -617,6 +617,10 @@ function resolveRow(
     }
   }
 
+  if (grade === null && coefficient === null && total !== null) {
+    check('grade', `Note et coefficient illisibles (total lu : ${french(total)}) : à saisir d’après ta photo`)
+  }
+
   if (grade !== null && grade > limit) check('grade', `La note dépasse le barème (${french(limit)})`)
 
   const isDoubtful = (words: OcrWord[]) => words.some((w) => w.confidence < LOW_CONFIDENCE)
@@ -706,8 +710,11 @@ export function parseDocument(doc: OcrDocument, defaultScale = 20): ParsedReport
     const raw = splitRow(words)
     const name = matchSubject(textOf(raw.nameWords))
     const values = raw.cells.filter((c) => c.value !== null).length
+    // Un nom abîmé par un trait du tableau ne doit pas faire disparaître la ligne : on la garde
+    // « à vérifier » dès qu'elle porte un nombre et un mot lisible (ex. « Fans » pour « Anglais »).
+    const hasWord = raw.nameWords.some((w) => /\p{L}{3,}/u.test(w.text))
     const plausible = header
-      ? values > (name.name === '' ? 1 : 0)
+      ? values > (name.name === '' && !hasWord ? 1 : 0)
       : name.name !== '' && values > 1 && (raw.cells[0]?.value ?? Infinity) <= defaultScale
     if (name.known || plausible) candidates.push({ raw, name })
   }
@@ -717,7 +724,10 @@ export function parseDocument(doc: OcrDocument, defaultScale = 20): ParsedReport
     : headerlessAssigner(candidates.map((c) => c.raw))
   const rows = candidates.flatMap(({ raw, name }) => {
     const assigned = assign(raw.cells)
-    const useful = assigned.marks.length > 0 || (name.name !== '' && assigned.coefficient !== null)
+    const useful =
+      assigned.marks.length > 0 ||
+      assigned.total !== null ||
+      (name.name !== '' && assigned.coefficient !== null)
     return name.known || useful ? [resolveRow(raw, assigned, name, scale, defaultScale)] : []
   })
 

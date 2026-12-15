@@ -32,6 +32,21 @@ test('parcours complet avec le vrai OCR sur le bulletin exemple', async ({ page 
   )
   console.log('OCR lu :\n' + ocr.join('\n'))
   expect(await rows.count(), 'matières lues par l’OCR').toBe(5)
+
+  // Comme l'élève : compléter ce que la lecture a laissé vide, d'après la photo.
+  const expected: [string, string, string][] = [
+    ['Mathématiques', '16,5', '4'], ['Physique', '15', '3'], ['SVT', '17', '2'],
+    ['Français', '14,5', '4'], ['Anglais', '17', '2'],
+  ]
+  for (let i = 0; i < 5; i++) {
+    const row = rows.nth(i)
+    const inputs = row.locator('input')
+    if ((await inputs.nth(0).inputValue()) === '') await inputs.nth(0).fill('Anglais')
+    const [name, grade, coef] = expected.find((e) => e[0] === (await inputs.nth(0).inputValue()))!
+    console.log(`Ligne ${name} : lu note=«${await inputs.nth(1).inputValue()}» coef=«${await inputs.nth(3).inputValue()}»`)
+    if ((await inputs.nth(1).inputValue()) !== grade) await inputs.nth(1).fill(grade)
+    if ((await inputs.nth(3).inputValue()) !== coef) await inputs.nth(3).fill(coef)
+  }
   await expectNoHorizontalOverflow(page)
   await page.screenshot({ path: `test-results/${info.project.name}-2-verification.png`, fullPage: true })
 
