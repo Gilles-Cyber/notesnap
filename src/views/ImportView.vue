@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Camera, FileImage, FlaskConical, PenLine, RotateCw, Upload } from '@lucide/vue'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useScanStore } from '@/stores/scan'
 
@@ -11,10 +11,22 @@ const camera = ref<HTMLInputElement>()
 const dragging = ref(false)
 const error = ref('')
 const previewUrl = ref<string | null>(null)
+const loadingExample = ref(false)
 const MAX_BYTES = 25 * 1024 * 1024
 
 if (!scan.file) scan.reset()
+// Sur une connexion lente, charger les écrans suivants pendant que l'élève choisit sa photo.
+onMounted(() => {
+  const warm = () => {
+    void import('./ScanningView.vue')
+    void import('./VerifyView.vue')
+    void import('./ResultView.vue')
+  }
+  if ('requestIdleCallback' in window) requestIdleCallback(warm)
+  else setTimeout(warm, 1500)
+})
 watch(() => scan.file, (f) => {
+  if (f) void import('@/ocr/pipeline') // le moteur de lecture se charge dès qu'une image est prête
   if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
   previewUrl.value = f ? URL.createObjectURL(f) : null
 }, { immediate: true })
@@ -37,13 +49,20 @@ const onDrop = (e: DragEvent) => {
   accept(e.dataTransfer?.files?.[0])
 }
 async function useExample() {
+  if (loadingExample.value) return
   error.value = ''
+  loadingExample.value = true
+  const abort = new AbortController()
+  const timeout = setTimeout(() => abort.abort(), 90_000)
   try {
-    const res = await fetch('/exemple-bulletin.jpg')
+    const res = await fetch('/exemple-bulletin.jpg', { signal: abort.signal })
     if (!res.ok) throw new Error()
     scan.setFile(await res.blob(), 'example')
   } catch {
-    error.value = 'Impossible de charger l’exemple. Vérifie ta connexion.'
+    error.value = 'Impossible de charger l’exemple. Vérifie ta connexion puis réessaie.'
+  } finally {
+    clearTimeout(timeout)
+    loadingExample.value = false
   }
 }
 function manual() {
@@ -100,7 +119,7 @@ const tips = [
         <p v-if="error" role="alert" class="mt-3 rounded-lg bg-warnbg px-3 py-2 text-sm text-warn">{{ error }}</p>
 
         <div class="mt-6 flex flex-wrap gap-3">
-          <button class="btn-outline" type="button" @click="useExample"><FlaskConical class="size-5" aria-hidden="true" />Essayer avec un bulletin d’exemple</button>
+          <button class="btn-outline" type="button" :disabled="loadingExample" :aria-busy="loadingExample" @click="useExample"><FlaskConical class="size-5" aria-hidden="true" />{{ loadingExample ? 'Chargement de l’exemple…' : 'Essayer avec un bulletin d’exemple' }}</button>
           <button class="btn-outline" type="button" @click="manual"><PenLine class="size-5" aria-hidden="true" />Saisir à la main</button>
         </div>
       </section>

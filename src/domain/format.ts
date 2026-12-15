@@ -67,6 +67,10 @@ export function analysisName(analysis: Pick<Analysis, 'title' | 'period' | 'date
   )
 }
 
-export function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
+/** « 2 matières notées » : par défaut chaque mot prend son « s » (sauf s'il en a déjà un). */
+const pluralize = (phrase: string) =>
+  phrase.split(' ').map((w) => (/[sxz]$/.test(w) ? w : `${w}s`)).join(' ')
+
+export function plural(count: number, singular: string, pluralForm = pluralize(singular)): string {
   return `${count} ${count > 1 ? pluralForm : singular}`
 }

@@ -155,7 +155,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.stage { position: relative; width: 22em; height: 29em; margin-inline: auto; font-size: clamp(12px, 3.75vw, 15px); touch-action: pan-y; }
+.stage { position: relative; width: 22em; height: 29em; margin-inline: auto; font-size: clamp(12px, 3.75vw, 15px); touch-action: pan-y; clip-path: inset(0 -3em -6em -3em); }
 @media (min-width: 1024px) { .stage { font-size: clamp(15px, 1.35vw, 19px); } }
 .plane { position: absolute; inset: 0; will-change: transform; }
 .phone { position: absolute; top: 0; left: 0; width: 12.6em; height: 18.4em; border-radius: 2em; background: #0b0f0d; box-shadow: 0 0 0 1px #56625a, 0 2.2em 3em -0.6em rgb(0 0 0 / 0.65), 0 0.5em 1em rgb(0 0 0 / 0.35); transform: translate3d(1em, -7em, 0); will-change: transform; cursor: grab; }

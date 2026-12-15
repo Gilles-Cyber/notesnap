@@ -110,7 +110,7 @@ const levelClass = { excellent: 'bg-mint text-strong', good: 'bg-mint text-stron
     <RouterLink v-if="!isDraft" to="/app/historique" class="text-sm font-medium text-muted hover:text-ink">← Historique</RouterLink>
     <h1 class="mt-1 text-3xl sm:text-4xl">{{ isDraft ? 'Ta moyenne est prête' : analysisName(analysis) }}</h1>
     <p class="mt-1 text-sm text-muted">
-      {{ [periodLabel(analysis.period), formatDay(analysis.date), plural(result.gradedCount, 'matière notée')].filter(Boolean).join(' · ') }}
+      {{ [periodLabel(analysis.period), formatDay(analysis.date), plural(result.gradedCount, 'matière notée', 'matières notées')].filter(Boolean).join(' · ') }}
     </p>
     <p v-if="analysis.source === 'example'" class="mt-3 inline-block rounded-lg bg-warnbg px-3 py-2 text-sm text-warn">Exemple fictif : exclu de tes statistiques.</p>
 

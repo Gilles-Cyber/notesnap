@@ -107,3 +107,44 @@ test('parcours complet : lecture, correction, résultat, PDF, partage, historiqu
   }
   expect(errors).toEqual([])
 })
+
+test('landing : la 3e puce reste lisible dès le début de l’animation', async ({ page }) => {
+  await page.goto('/')
+  const covered = await page.evaluate(() => {
+    const el = [...document.querySelectorAll('li, p, span')].find((e) => e.textContent?.trim() === 'Tu vérifies avant le calcul')
+    if (!el) return 'puce introuvable'
+    const r = el.getBoundingClientRect()
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+    return hit && (el === hit || el.contains(hit) || hit.contains(el)) ? null : `recouverte par ${hit?.className}`
+  })
+  expect(covered).toBeNull()
+})
+
+test.describe('connexion lente', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'émulation réseau via CDP')
+
+  test('l’exemple et les pages montrent un état de chargement, et un échec propose Réessayer', async ({ page }) => {
+    const cdp = await page.context().newCDPSession(page)
+    await page.goto('/app/scanner')
+    await cdp.send('Network.enable')
+    await cdp.send('Network.emulateNetworkConditions', {
+      offline: false, latency: 600, downloadThroughput: 40 * 1024, uploadThroughput: 40 * 1024,
+    })
+    const example = page.getByRole('button', { name: /exemple/i }).first()
+    await example.click()
+    await expect(example).toBeDisabled()
+    await expect(example).toContainText('Chargement')
+    await expect(page.getByRole('button', { name: /lire les notes/i })).toBeVisible({ timeout: 120_000 })
+    await cdp.send('Network.emulateNetworkConditions', {
+      offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1,
+    })
+
+    // Une page dont le fichier ne se charge pas : message clair, puis reprise.
+    await page.route('**/assets/HistoryView-*.js', (route) => route.abort())
+    await page.getByRole('link', { name: /historique/i }).first().click()
+    await expect(page.getByRole('button', { name: 'Réessayer' })).toBeVisible({ timeout: 20_000 })
+    await page.unroute('**/assets/HistoryView-*.js')
+    await page.getByRole('button', { name: 'Réessayer' }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Historique')
+  })
+})
