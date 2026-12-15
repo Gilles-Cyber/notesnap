@@ -152,4 +152,12 @@ Retenues | 12 | 3 | 36`)
     const { rows } = parse('Subject | Mark/20 | Coef | Total | Remarks\nMathematics | 13 | 5 | 65 | Good')
     expect(rows[0]).toMatchObject({ name: 'Mathematics', grade: 13, coefficient: 5, verified: true })
   })
+
+  it('retrouve une note dont la virgule et un chiffre sont perdus grâce au total imprimé', () => {
+    const report = parse('Matière | Note/20 | Coef | Note x Coef\nFrançais | 445 | 4 | 58')
+    const row = report.rows[0]!
+    expect(row.grade).toBe(14.5)
+    expect(row.verified).toBe(true)
+    expect(row.alerts.some((a) => a.field === 'grade' && a.level === 'check')).toBe(true)
+  })
 })

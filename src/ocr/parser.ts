@@ -569,6 +569,16 @@ function resolveRow(
   const marks = assigned.marks.map((cell) => {
     const value = cell.value ?? 0
     if (value <= limit || cell.decimal) return value
+    // Un chiffre et la virgule se perdent souvent ensemble (« 14,5 » lu « 445 ») : si le total
+    // imprimé ÷ coefficient donne un nombre à un caractère près, c'est lui, à faire confirmer.
+    if (coefficient !== null && total !== null) {
+      const byTotal = round2(total / coefficient)
+      const digits = (n: number) => String(n).replace(/\D/g, '')
+      if (byTotal <= limit && editDistance(digits(value), digits(byTotal)) <= 1) {
+        check('grade', `« ${cell.word.text} » lu comme ${french(byTotal)} d’après le total imprimé`)
+        return byTotal
+      }
+    }
     const options = [value / 10, value / 100].filter((v) => v <= limit)
     const proven = options.find(
       (v) => coefficient !== null && total !== null && isProduct(v, coefficient, total),

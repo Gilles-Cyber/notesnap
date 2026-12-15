@@ -11,7 +11,8 @@ const deburr = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLower
 
 function watchConsole(page: Page) {
   const errors: string[] = []
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  // « Estimating resolution as N » : message de diagnostic de Tesseract, émis en console.error.
+  page.on('console', (m) => m.type() === 'error' && !m.text().startsWith('Estimating resolution') && errors.push(m.text()))
   page.on('console', (m) => m.text().startsWith('[ocr]') && console.log(m.text()))
   page.on('pageerror', (e) => errors.push(e.message))
   return errors
