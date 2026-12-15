@@ -16,7 +16,7 @@ const forbidden = [
   [/@media\s*\(\s*width\s*[<>]=?/, 'requête « width >= » (Chrome < 104, Safari < 16.4)'],
 ]
 const required = [
-  [/\.sr-only\s*\{/, 'la classe .sr-only'],
+  [/\.sr-only[^{]*\{/, 'la classe .sr-only'],
   [/font-family/, 'une police'],
 ]
 let failed = false
