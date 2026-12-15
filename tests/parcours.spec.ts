@@ -181,10 +181,7 @@ test.describe('PWA', () => {
 
 test.describe('caméra', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'caméra factice : Chromium')
-  test.use({
-    permissions: ['camera'],
-    launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] },
-  })
+  test.use({ permissions: ['camera'] })
 
   test('le viseur s’ouvre, capture une image et lance la lecture', async ({ page }) => {
     await page.goto('/app/scanner')
@@ -198,7 +195,7 @@ test.describe('caméra', () => {
     await expect(viseur).toBeHidden()
   })
 
-  test('« Scanner le suivant » rouvre la caméra après un enregistrement', async ({ page }) => {
+  test('l’adresse ?camera=1 ouvre directement le viseur, qui se ferme au clic', async ({ page }) => {
     await page.goto('/app/scanner?camera=1')
     await expect(page.getByRole('dialog', { name: /filmer/i })).toBeVisible()
     await page.getByRole('button', { name: /fermer la caméra/i }).click()
