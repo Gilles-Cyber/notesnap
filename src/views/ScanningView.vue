@@ -79,7 +79,7 @@ function manual() {
           <span class="grid size-6 place-items-center rounded-full text-xs font-semibold" :class="i < index ? 'bg-accent text-surface' : i === index ? 'bg-mint text-strong' : 'bg-soft'">{{ i + 1 }}</span>{{ s.label }}
         </li>
       </ol>
-      <p class="mt-8 rounded-xl bg-soft px-4 py-3 text-sm text-muted">Au premier lancement, ton navigateur télécharge le moteur de lecture et la langue du bulletin (quelques Mo, dont environ 0,7 Mo pour le français). Sur une connexion lente, ça peut durer un moment. Ce téléchargement n’a lieu qu’une fois ; si la connexion coupe, « Réessayer » reprend la lecture.</p>
+      <p class="mt-8 rounded-xl bg-soft px-4 py-3 text-sm text-muted">Au premier lancement, ton navigateur télécharge le moteur de lecture et la langue du bulletin (environ 2,2 Mo en tout, dont 0,7 Mo pour le français). Sur une connexion lente, ça peut durer un moment. Ce téléchargement n’a lieu qu’une fois ; si la connexion coupe, « Réessayer » reprend la lecture.</p>
       <button class="btn-outline mt-6" type="button" @click="router.replace({ name: 'import' })">Annuler</button>
     </template>
 

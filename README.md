@@ -52,6 +52,6 @@ Dépôt GitHub relié à Vercel : chaque push sur `main` redéploie. `vercel.jso
 ## Limites connues
 
 - L'OCR est fiable sur un bulletin imprimé, net et bien cadré ; il se trompe sur l'écriture manuscrite, les photos floues ou froissées et les tableaux très complexes. D'où l'étape de vérification obligatoire.
-- La première lecture télécharge plusieurs Mo (moteur + langue). Pas de mode hors ligne garanti.
+- Poids mesuré (compressé) : la landing pèse environ 120 Ko (dont 54 Ko de polices). La première lecture télécharge environ 2,2 Mo (moteur 1,4 Mo, français 0,7 Mo, worker 33 Ko), une seule fois : ensuite tout est en cache. La photo n'est jamais envoyée. Pas de mode hors ligne garanti.
 - Données uniquement locales : vider les données du navigateur efface l'historique (utiliser l'export JSON des paramètres).
 - La moyenne et l'appréciation sont indicatives : seul le bulletin officiel fait foi.
