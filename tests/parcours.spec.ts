@@ -148,3 +148,27 @@ test.describe('connexion lente', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Historique')
   })
 })
+
+test.describe('PWA', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'service worker : Chromium')
+
+  test('manifeste valide, icônes servies, et l’app rouvre hors connexion', async ({ page, context }) => {
+    await page.goto('/app/aide')
+    const href = await page.locator('link[rel=manifest]').getAttribute('href')
+    const manifest = await (await page.request.get(href!)).json()
+    expect(manifest.display).toBe('standalone')
+    expect(manifest.start_url).toBe('/app')
+    for (const icon of manifest.icons) expect((await page.request.get(icon.src)).ok(), icon.src).toBe(true)
+
+    // Le service worker prend la main, puis un rechargement remplit le cache.
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+    await page.reload()
+    await page.waitForLoadState('networkidle')
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+
+    await context.setOffline(true)
+    await page.reload()
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Aide')
+    await context.setOffline(false)
+  })
+})

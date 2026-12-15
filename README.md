@@ -41,6 +41,10 @@ Pour synchroniser plus tard (compte, base de données) : remplacer `services/sto
 2. L'ajouter dans `src/ocr/registry.ts`.
 3. **Ne mettre aucune clé secrète dans le frontend** : appeler une fonction serveur (ex. Vercel Function) qui garde la clé, et déclarer `runsLocally: false` pour que l'interface prévienne l'élève que l'image quitte son appareil.
 
+## Application installable (PWA)
+
+`public/manifest.webmanifest` et `public/sw.js` (écrit à la main, sans dépendance) rendent NoteSnap installable. Hors connexion, seul ce qui a déjà été chargé une fois fonctionne : l’app, les pages visitées et, après une première lecture, le moteur OCR. Le service worker ne stocke aucune donnée d’élève et n’est actif qu’en production. Les icônes viennent de `scripts/make-icons.py`.
+
 ## Déploiement
 
 Dépôt GitHub relié à Vercel : chaque push sur `main` redéploie. `vercel.json` réécrit les routes vers `index.html` (SPA) et pose les en-têtes de sécurité.

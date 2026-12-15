@@ -1,0 +1,22 @@
+{
+  "name": "NoteSnap, ta moyenne en une photo",
+  "short_name": "NoteSnap",
+  "description": "Photographie ton bulletin, vérifie les notes lues et obtiens ta moyenne pondérée.",
+  "lang": "fr",
+  "start_url": "/app",
+  "scope": "/",
+  "id": "/app",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F7F8F3",
+  "theme_color": "#123D2A",
+  "categories": ["education"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Scanner mes notes", "url": "/app/scanner", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

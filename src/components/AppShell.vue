@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import { BarChart3, CircleHelp, History, LayoutDashboard, ScanLine, Settings } from '@lucide/vue'
+import { BarChart3, CircleHelp, Download, History, LayoutDashboard, ScanLine, Settings } from '@lucide/vue'
+import { useInstall } from '@/composables/useInstall'
 import BrandLogo from './BrandLogo.vue'
+
+const { canInstall, install } = useInstall()
 
 const links = [
   { to: '/app', label: 'Accueil', icon: LayoutDashboard, exact: true },
@@ -27,7 +30,8 @@ const links = [
             <component :is="link.icon" class="size-5" aria-hidden="true" />{{ link.label }}
           </RouterLink>
         </nav>
-        <p class="mt-auto px-2 text-xs leading-relaxed text-muted">Ta photo est lue dans ton navigateur. Tes analyses restent sur cet appareil.</p>
+        <button v-if="canInstall" type="button" class="btn-outline mt-auto !min-h-11 !text-sm" @click="install"><Download class="size-4" aria-hidden="true" />Installer l’app</button>
+        <p class="px-2 text-xs leading-relaxed text-muted" :class="canInstall ? '' : 'mt-auto'">Ta photo est lue dans ton navigateur. Tes analyses restent sur cet appareil.</p>
       </div>
     </aside>
 
@@ -36,6 +40,10 @@ const links = [
         <RouterLink to="/" aria-label="NoteSnap, accueil du site"><BrandLogo /></RouterLink>
         <RouterLink to="/app/scanner" class="btn-gold !min-h-11 !px-4 !text-sm">Scanner</RouterLink>
       </header>
+      <div v-if="canInstall" class="flex items-center justify-between gap-3 border-b border-line bg-mint px-4 py-2 text-sm text-strong lg:hidden">
+        <span>Garde NoteSnap sur ton écran d’accueil</span>
+        <button type="button" class="min-h-11 rounded-lg px-3 font-semibold underline" @click="install">Installer</button>
+      </div>
       <main id="contenu" class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8 sm:py-10">
         <RouterView v-slot="{ Component, route }">
           <component :is="Component" :key="route.fullPath" class="view-in" />
