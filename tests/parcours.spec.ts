@@ -202,3 +202,16 @@ test.describe('caméra', () => {
     await expect(page.getByRole('dialog', { name: /filmer/i })).toBeHidden()
   })
 })
+
+test('la feuille de style est bien appliquée (pas de page sans style)', async ({ page }) => {
+  await page.goto('/')
+  const fonte = await page.evaluate(() => getComputedStyle(document.body).fontFamily)
+  expect(fonte).toContain('Figtree')
+  // Le texte réservé aux lecteurs d'écran doit être réduit à 1 pixel, pas affiché.
+  const largeur = await page.evaluate(() => {
+    const el = document.querySelector('.sr-only') as HTMLElement | null
+    return el ? el.getBoundingClientRect().width : -1
+  })
+  expect(largeur).toBeGreaterThanOrEqual(0)
+  expect(largeur).toBeLessThanOrEqual(2)
+})

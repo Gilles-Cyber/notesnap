@@ -48,6 +48,10 @@ Pour synchroniser plus tard (compte, base de données) : remplacer `services/sto
 - Le nom de l'élève est lu après « Nom », « Nom et prénoms » ou « Élève » au-dessus du tableau, puis proposé dans le champ « Nom de l'élève ». Il est à vérifier, comme les notes.
 - « Scanner le suivant » enregistre le bulletin en cours dans l'historique et rouvre la caméra.
 
+## Téléphones anciens
+
+Tailwind 4 produit du CSS récent. Un navigateur qui ne connaît pas `@layer` (Chrome avant 99, Safari avant 15.4) ignorerait toutes les règles : page sans aucun style. `postcss-preset-env` (voir `vite.config.ts`) réécrit le CSS pour Chrome 80+, Safari 13+ et Firefox 78+, et `npm run check:css` (lancé par la CI) refuse tout `@layer` ou requête `width >=` restant dans le CSS construit.
+
 ## Application installable (PWA)
 
 `public/manifest.webmanifest` et `public/sw.js` (écrit à la main, sans dépendance) rendent NoteSnap installable. Hors connexion, seul ce qui a déjà été chargé une fois fonctionne : l’app, les pages visitées et, après une première lecture, le moteur OCR. Le service worker ne stocke aucune donnée d’élève et n’est actif qu’en production. Les icônes viennent de `scripts/make-icons.py`.
