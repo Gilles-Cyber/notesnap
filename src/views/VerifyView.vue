@@ -75,8 +75,9 @@ const cell = 'field !min-h-11 tabular-nums'
 
       <div ref="table" class="card p-4 sm:p-5">
         <div class="mb-4 grid gap-3 sm:grid-cols-3">
-          <label class="text-sm font-medium">Nom de l’analyse
-            <input v-model="scan.title" class="field mt-1" placeholder="Ex. Bulletin du 1er trimestre" maxlength="60" /></label>
+          <label class="text-sm font-medium">Nom de l’élève ou de l’analyse
+            <input v-model="scan.title" class="field mt-1" placeholder="Ex. Marie Ngono" maxlength="60" data-testid="analysis-title" />
+            <span v-if="scan.nameRead && scan.title" class="mt-1 block text-xs font-normal text-muted">Nom lu sur le bulletin : vérifie-le.</span></label>
           <label class="text-sm font-medium">Période
             <select v-model="scan.period" class="field mt-1">
               <option :value="null">Non précisée</option>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Copy, Download, MessageCircle, PenLine, RefreshCw, Save, Share2 } from '@lucide/vue'
+import { Check, Copy, Download, MessageCircle, PenLine, RefreshCw, Save, ScanLine, Share2 } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { analysisName, formatAverage, formatDay, formatDelta, formatNumber, periodLabel, plural } from '@/domain/format'
@@ -42,7 +42,8 @@ const sorted = computed(() =>
 const ignored = computed(() => (result.value?.lines ?? []).filter((l) => l.normalized === null))
 
 const saveError = ref('')
-function save() {
+/** Enregistre, puis passe au bulletin suivant (caméra) ou affiche l'analyse enregistrée. */
+function save(next = false) {
   if (!analysis.value) return
   if (!store.save(analysis.value)) {
     saveError.value = 'Ton navigateur refuse l’enregistrement (stockage plein ou navigation privée). Exporte en PDF pour garder le résultat.'
@@ -50,7 +51,8 @@ function save() {
   }
   const id = analysis.value.id
   scan.reset()
-  router.replace({ name: 'analysis', params: { id } })
+  if (next) router.replace({ name: 'import', query: { camera: '1' } })
+  else router.replace({ name: 'analysis', params: { id } })
 }
 function editAgain() {
   if (!analysis.value) return
@@ -132,8 +134,11 @@ const levelClass = { excellent: 'bg-mint text-strong', good: 'bg-mint text-stron
 
       <aside class="card h-fit space-y-3 p-5">
         <h2 class="text-lg">Enregistrer et partager</h2>
-        <button v-if="isDraft && !alreadySaved" class="btn-gold w-full" type="button" @click="save"><Save class="size-5" aria-hidden="true" />Enregistrer</button>
+        <button v-if="isDraft && !alreadySaved" class="btn-gold w-full" type="button" @click="save()"><Save class="size-5" aria-hidden="true" />Enregistrer</button>
         <p v-if="isDraft && alreadySaved" class="text-sm text-accent">Cette analyse est déjà enregistrée.</p>
+        <button v-if="isDraft && !alreadySaved" class="btn-strong w-full" type="button" @click="save(true)"><ScanLine class="size-5" aria-hidden="true" />Scanner le suivant</button>
+        <p v-if="isDraft && !alreadySaved" class="-mt-1 text-xs text-muted">Celui-ci est gardé dans l’historique avant d’ouvrir la caméra.</p>
+        <RouterLink v-if="!isDraft || alreadySaved" :to="{ name: 'import', query: { camera: '1' } }" class="btn-strong w-full" @click="scan.reset()"><ScanLine class="size-5" aria-hidden="true" />Scanner le suivant</RouterLink>
         <p v-if="saveError" role="alert" class="text-sm text-pen">{{ saveError }}</p>
         <button class="btn-outline w-full" type="button" :disabled="pdfBusy" @click="pdf"><Download class="size-5" aria-hidden="true" />{{ pdfBusy ? 'Création du PDF…' : 'Exporter en PDF' }}</button>
         <p v-if="pdfError" role="alert" class="text-sm text-pen">{{ pdfError }}</p>

@@ -41,6 +41,13 @@ Pour synchroniser plus tard (compte, base de données) : remplacer `services/sto
 2. L'ajouter dans `src/ocr/registry.ts`.
 3. **Ne mettre aucune clé secrète dans le frontend** : appeler une fonction serveur (ex. Vercel Function) qui garde la clé, et déclarer `runsLocally: false` pour que l'interface prévienne l'élève que l'image quitte son appareil.
 
+## Filmer le bulletin, enchaîner plusieurs bulletins
+
+- « Filmer le bulletin » ouvre un viseur (`src/components/CameraCapture.vue`) : au clic, 5 images sont prises à la suite et la plus nette est gardée (`src/ocr/sharpness.ts`), puis la lecture démarre seule.
+- Dès l'ouverture du viseur, le moteur de lecture est téléchargé et démarré (`warmUp`). Il reste prêt 90 s entre deux bulletins : le suivant ne recharge rien.
+- Le nom de l'élève est lu après « Nom », « Nom et prénoms » ou « Élève » au-dessus du tableau, puis proposé dans le champ « Nom de l'élève ». Il est à vérifier, comme les notes.
+- « Scanner le suivant » enregistre le bulletin en cours dans l'historique et rouvre la caméra.
+
 ## Application installable (PWA)
 
 `public/manifest.webmanifest` et `public/sw.js` (écrit à la main, sans dépendance) rendent NoteSnap installable. Hors connexion, seul ce qui a déjà été chargé une fois fonctionne : l’app, les pages visitées et, après une première lecture, le moteur OCR. Le service worker ne stocke aucune donnée d’élève et n’est actif qu’en production. Les icônes viennent de `scripts/make-icons.py`.

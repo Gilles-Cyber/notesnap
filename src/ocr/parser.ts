@@ -701,6 +701,34 @@ function findHeader(lines: OcrWord[][]): Header | null {
   return header
 }
 
+/* ---------- Nom de l'élève ---------- */
+
+const NAME_LABEL =
+  /(?:^|\s)(?:nom(?:s)?(?:\s+et\s+pr[eé]noms?)?(?:\s+de\s+l['’]?\s*[eé]l[eè]ve)?|[eé]l[eè]ve|candidat(?:e)?)\s*[:;：=]\s*/i
+const NAME_STOP =
+  /\s+(?:classe|matricule|n[ée]e?\s+le|sexe|date|ann[ée]e|effectif|redoublant|[aâ]ge|rang|moyenne)\b/i
+
+/** Cherche « Nom : … » ou « Élève : … » au-dessus du tableau. Renvoie null si rien de plausible. */
+function readStudentName(lines: OcrWord[][]): string | null {
+  for (const words of lines) {
+    const text = textOf(words)
+    const label = NAME_LABEL.exec(text)
+    if (!label) continue
+    let rest = text.slice(label.index + label[0].length).replace(/\bpr[eé]noms?\s*[:;：=]?/gi, ' ')
+    const stop = NAME_STOP.exec(rest)
+    if (stop) rest = rest.slice(0, stop.index)
+    const tokens = rest
+      .split(/\s+/)
+      .map((token) => token.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, ''))
+      .filter((token) => /^\p{L}[\p{L}'’-]+$/u.test(token))
+      // « KAMGA JEAN » devient « Kamga Jean » ; les autres graphies restent telles que lues.
+      .map((token) => (token === token.toUpperCase() ? token[0]! + token.slice(1).toLowerCase() : token))
+    const name = tokens.join(' ')
+    if (tokens.length > 0 && tokens.length <= 5 && name.length <= 40) return name
+  }
+  return null
+}
+
 export function parseDocument(doc: OcrDocument, defaultScale = 20): ParsedReport {
   const lines = mergeLines(doc.lines)
   const header = findHeader(lines)
@@ -747,6 +775,7 @@ export function parseDocument(doc: OcrDocument, defaultScale = 20): ParsedReport
     period: readPeriod(lines.filter((_, index) => !header?.indexes.has(index))),
     scale,
     hasHeader: header !== null,
+    studentName: readStudentName(lines.slice(0, header?.firstRow ?? lines.length)),
   }
 }
 

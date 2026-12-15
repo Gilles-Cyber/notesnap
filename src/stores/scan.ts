@@ -22,6 +22,8 @@ export const useScanStore = defineStore('scan', () => {
   const date = ref(toDayKey(new Date()))
   const source = ref<AnalysisSource>('manual')
   const printedAverage = ref<PrintedAverage | null>(null)
+  /** Le nom du champ « Nom » vient de la lecture du bulletin : à faire vérifier. */
+  const nameRead = ref(false)
   const editing = shallowRef<Analysis | null>(null)
   const result = shallowRef<Analysis | null>(null)
 
@@ -46,6 +48,7 @@ export const useScanStore = defineStore('scan', () => {
     date.value = toDayKey(new Date())
     source.value = 'manual'
     printedAverage.value = null
+    nameRead.value = false
     editing.value = null
     result.value = null
   }
@@ -64,6 +67,10 @@ export const useScanStore = defineStore('scan', () => {
     photoUrl.value = URL.createObjectURL(photo)
     period.value = report.period
     printedAverage.value = report.printedAverage
+    if (!title.value && report.studentName) {
+      title.value = report.studentName
+      nameRead.value = true
+    }
     rows.value = report.rows.map((row) => ({
       id: uid(),
       name: row.name,
@@ -113,7 +120,7 @@ export const useScanStore = defineStore('scan', () => {
     return result.value
   }
   return {
-    file, rotation, photoUrl, rows, title, period, date, source, printedAverage, editing, result,
+    file, rotation, photoUrl, rows, title, period, date, source, printedAverage, nameRead, editing, result,
     validations, subjects, hasErrors, canCompute,
     reset, setFile, startManual, loadReport, edit, addRow, removeRow, compute,
   }

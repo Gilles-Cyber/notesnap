@@ -56,6 +56,10 @@ for (const [label, image] of [
     await page.screenshot({ path: `test-results/${info.project.name}-lecture-${label.slice(0, 6)}.png`, fullPage: true })
     // Garde-fou contre une régression : l'objectif reste 5/5.
     expect(right).toBeGreaterThanOrEqual(3)
+    // Le nom de l'élève, lu en haut du bulletin (le bulletin d'exemple garde son titre fixe).
+    const name = await page.getByTestId('analysis-title').inputValue()
+    console.log(`NOM LU (${label}) [${info.project.name}] : « ${name} »`)
+    if (image) expect(name.toLowerCase()).toContain('exemple')
   })
 }
 
@@ -172,5 +176,32 @@ test.describe('PWA', () => {
     await page.reload()
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Aide')
     await context.setOffline(false)
+  })
+})
+
+test.describe('caméra', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'caméra factice : Chromium')
+  test.use({
+    permissions: ['camera'],
+    launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] },
+  })
+
+  test('le viseur s’ouvre, capture une image et lance la lecture', async ({ page }) => {
+    await page.goto('/app/scanner')
+    await page.getByRole('button', { name: /filmer le bulletin/i }).click()
+    const viseur = page.getByRole('dialog', { name: /filmer/i })
+    await expect(viseur).toBeVisible()
+    const declencheur = viseur.getByRole('button', { name: /capturer/i })
+    await expect(declencheur).toBeEnabled({ timeout: 20_000 })
+    await declencheur.click()
+    await expect(page).toHaveURL(/\/analyse/, { timeout: 30_000 })
+    await expect(viseur).toBeHidden()
+  })
+
+  test('« Scanner le suivant » rouvre la caméra après un enregistrement', async ({ page }) => {
+    await page.goto('/app/scanner?camera=1')
+    await expect(page.getByRole('dialog', { name: /filmer/i })).toBeVisible()
+    await page.getByRole('button', { name: /fermer la caméra/i }).click()
+    await expect(page.getByRole('dialog', { name: /filmer/i })).toBeHidden()
   })
 })

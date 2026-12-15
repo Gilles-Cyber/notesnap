@@ -10,6 +10,8 @@ export interface OcrProvider {
   /** `true` si l'image ne quitte jamais l'appareil. */
   readonly runsLocally: boolean
   recognize(request: OcrRequest): Promise<OcrOutput>
+  /** Prépare le moteur à l'avance (optionnel), pour que la lecture démarre sans attente. */
+  warmUp?(languages: OcrLanguage[]): void
 }
 
 export type OcrLanguage = 'fra' | 'eng'
@@ -74,6 +76,8 @@ export interface ParsedReport {
   period: PeriodId | null
   scale: number | null
   hasHeader: boolean
+  /** Nom lu sous « Nom », « Élève »… avant le tableau, à faire vérifier. */
+  studentName?: string | null
 }
 
 export type OcrErrorCode = 'no-table' | 'unreadable-image' | 'network' | 'engine' | 'cancelled'

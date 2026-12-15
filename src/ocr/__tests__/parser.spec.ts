@@ -161,3 +161,25 @@ Retenues | 12 | 3 | 36`)
     expect(row.alerts.some((a) => a.field === 'grade' && a.level === 'check')).toBe(true)
   })
 })
+
+describe('nom de l’élève', () => {
+  const table = 'Matière Note Coef Total\nMathématiques 14 4 56\nAnglais 12 2 24'
+  const nameOf = (header: string) => parseDocument(documentFromText(`${header}\n${table}`)).studentName
+
+  it('lit le nom après « Élève : » et s’arrête avant « Classe »', () => {
+    expect(nameOf('Élève : Élève Exemple     Classe : Exemple')).toBe('Élève Exemple')
+  })
+  it('lit « Nom et prénoms » et rassemble nom et prénom', () => {
+    expect(nameOf('Nom et prénoms : NGONO Marie Claire')).toBe('Ngono Marie Claire')
+    expect(nameOf('Nom : Dupont   Prénom : Jean   Matricule : 12345')).toBe('Dupont Jean')
+  })
+  it('ne prend rien quand il n’y a pas de nom, et ignore les chiffres', () => {
+    expect(nameOf('Bulletin de notes')).toBeNull()
+    expect(nameOf('Matricule : 12345')).toBeNull()
+    expect(nameOf('Élève : 4567')).toBeNull()
+  })
+  it('ne cherche pas le nom dans le tableau', () => {
+    const doc = documentFromText('Matière Note Coef Total\nMathématiques 14 4 56\nNom : Intrus')
+    expect(parseDocument(doc).studentName).toBeNull()
+  })
+})

@@ -1,11 +1,16 @@
 <script setup lang="ts">
-import { Camera, FileImage, FlaskConical, PenLine, RotateCw, Upload } from '@lucide/vue'
+import { Camera, FileImage, FlaskConical, PenLine, RotateCw, Upload, Video } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import CameraCapture from '@/components/CameraCapture.vue'
 import { useScanStore } from '@/stores/scan'
+import { useSettingsStore } from '@/stores/settings'
 
 const scan = useScanStore()
 const router = useRouter()
+const route = useRoute()
+const settings = useSettingsStore()
+const filming = ref(false)
 const input = ref<HTMLInputElement>()
 const camera = ref<HTMLInputElement>()
 const dragging = ref(false)
@@ -24,9 +29,12 @@ onMounted(() => {
   }
   if ('requestIdleCallback' in window) requestIdleCallback(warm)
   else setTimeout(warm, 1500)
+  // « Scanner le suivant » rouvre directement la caméra.
+  if (route.query.camera === '1' && !scan.file) openCamera()
 })
 watch(() => scan.file, (f) => {
-  if (f) void import('@/ocr/pipeline') // le moteur de lecture se charge dès qu'une image est prête
+  // Le moteur de lecture se charge et démarre dès qu'une image est prête.
+  if (f) void import('@/ocr/pipeline').then(({ warmUpEngine }) => warmUpEngine(settings.languages))
   if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
   previewUrl.value = f ? URL.createObjectURL(f) : null
 }, { immediate: true })
@@ -65,6 +73,16 @@ async function useExample() {
     loadingExample.value = false
   }
 }
+/** Ouvre le viseur et prépare le moteur de lecture pendant que l'on cadre. */
+function openCamera() {
+  filming.value = true
+  void import('@/ocr/pipeline').then(({ warmUpEngine }) => warmUpEngine(settings.languages))
+}
+function onCaptured(blob: Blob) {
+  filming.value = false
+  scan.setFile(blob, 'scan')
+  router.push({ name: 'scanning' })
+}
 function manual() {
   scan.startManual()
   router.push({ name: 'verify' })
@@ -73,6 +91,7 @@ const rotate = () => (scan.rotation = ((scan.rotation + 90) % 360) as 0 | 90 | 1
 const isExample = computed(() => scan.source === 'example')
 const tips = [
   'Pose le bulletin à plat, sous une lumière franche.',
+  'Avec « Filmer », garde le téléphone immobile une seconde : la prise la plus nette est conservée.',
   'Cadre le tableau entier, bords visibles, sans doigt dessus.',
   'Tiens le téléphone au-dessus, bien parallèle à la feuille.',
   'Évite le flou et les reflets du flash sur le papier glacé.',
@@ -81,6 +100,7 @@ const tips = [
 
 <template>
   <div>
+    <CameraCapture v-if="filming" @capture="onCaptured" @close="filming = false" />
     <h1 class="text-3xl sm:text-4xl">Photographie ton bulletin</h1>
     <p class="mt-2 max-w-prose text-muted">La photo est lue dans ton navigateur. Elle n’est envoyée nulle part ni conservée. Tu corriges ensuite chaque note avant le calcul.</p>
 
@@ -98,6 +118,7 @@ const tips = [
             <p class="mt-1 text-sm text-muted">JPG, PNG ou WebP, 25 Mo maximum</p>
           </div>
           <div class="flex w-full max-w-sm flex-col gap-3">
+            <button class="btn-gold" type="button" @click="openCamera"><Video class="size-5" aria-hidden="true" />Filmer le bulletin</button>
             <button class="btn-strong" type="button" @click="input?.click()"><FileImage class="size-5" aria-hidden="true" />Choisir une image</button>
             <button class="btn-outline" type="button" @click="camera?.click()"><Camera class="size-5" aria-hidden="true" />Prendre une photo</button>
           </div>

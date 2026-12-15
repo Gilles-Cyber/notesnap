@@ -12,6 +12,15 @@ export interface ScanOptions {
   signal?: AbortSignal
 }
 
+/** Prépare le moteur de lecture à l'avance (télécharge et démarre), sans bloquer l'écran. */
+export function warmUpEngine(languages: OcrLanguage[]): void {
+  try {
+    activeProvider().warmUp?.(languages)
+  } catch {
+    // Simple accélération : la lecture réessaiera elle-même.
+  }
+}
+
 /** De la photo au tableau : nettoyage, lecture, puis interprétation. */
 export async function scanImage(
   file: Blob,
