@@ -1,4 +1,5 @@
 import type { PSM, Page, Worker } from 'tesseract.js'
+import { parseDocument } from '../parser'
 import { OcrError } from '../types'
 import type { OcrDocument, OcrLine, OcrOutput, OcrProgress, OcrProvider, OcrRequest } from '../types'
 
@@ -6,6 +7,8 @@ import type { OcrDocument, OcrLine, OcrOutput, OcrProgress, OcrProvider, OcrRequ
 const OEM_LSTM = 1
 /** Un bloc de texte uniforme : garde les rangées du tableau entières. */
 const PSM_SINGLE_BLOCK = '6' as unknown as PSM
+/** Colonne unique de texte de taille variable : autre découpage, utile quand le bloc unique échoue. */
+const PSM_COLUMN = '4' as unknown as PSM
 
 function toDocument(page: Page): OcrDocument {
   const lines = (page.blocks ?? []).flatMap((block) =>
@@ -19,9 +22,15 @@ function toDocument(page: Page): OcrDocument {
   return { text: page.text, confidence: page.confidence, lines }
 }
 
-function countNumbers(document: OcrDocument): number {
-  const words = document.lines.flatMap((line) => line.words)
-  return words.filter((word) => /^\W*\d+(?:[.,/]\d+)*\W*$/.test(word.text)).length
+/**
+ * Note d'une lecture : une ligne recoupée (note × coefficient = total) vaut 3, une ligne avec
+ * une note 1. Mesure ce qui compte vraiment (des lignes exploitables), pas la confiance du moteur.
+ */
+function score(document: OcrDocument): { points: number; rows: number; verified: number } {
+  const rows = parseDocument(document).rows
+  const verified = rows.filter((row) => row.verified).length
+  const graded = rows.filter((row) => row.grade !== null).length
+  return { points: verified * 3 + graded, rows: rows.length, verified }
 }
 
 function toProgress(status: string, ratio: number): OcrProgress | null {
@@ -87,11 +96,24 @@ async function recognize(request: OcrRequest): Promise<OcrOutput> {
   const work = async (): Promise<OcrDocument> => {
     const worker = await starting
     ready = true
-    await worker.setParameters({ tessedit_pageseg_mode: PSM_SINGLE_BLOCK })
-    const first = await read(worker, request.image)
-    if (countNumbers(first) >= 2) return first
-    const second = await read(worker, request.binarized)
-    return countNumbers(second) > countNumbers(first) ? second : first
+    // Plusieurs lectures du même tableau, on garde la plus exploitable : chaque variante de
+    // l'image et de la segmentation se trompe à des endroits différents.
+    const passes: [Blob, PSM][] = [
+      [request.image, PSM_SINGLE_BLOCK],
+      [request.binarized, PSM_SINGLE_BLOCK],
+      [request.image, PSM_COLUMN],
+    ]
+    let best: { document: OcrDocument; points: number } | null = null
+    for (const [image, mode] of passes) {
+      if (signal?.aborted) throw cancelled()
+      await worker.setParameters({ tessedit_pageseg_mode: mode })
+      const document = await read(worker, image)
+      const { points, rows, verified } = score(document)
+      if (!best || points > best.points) best = { document, points }
+      // Tout est recoupé : inutile de relire.
+      if (rows >= 2 && verified === rows) break
+    }
+    return best!.document
   }
 
   try {

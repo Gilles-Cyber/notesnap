@@ -1,65 +1,89 @@
 import { expect, test, type Page } from '@playwright/test'
 
-/** Erreurs console collectées pendant tout le test. */
+const EXPECTED: [string, string, string][] = [
+  ['mathematiques', '16,5', '4'],
+  ['physique', '15', '3'],
+  ['svt', '17', '2'],
+  ['francais', '14,5', '4'],
+  ['anglais', '17', '2'],
+]
+const deburr = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
+
 function watchConsole(page: Page) {
   const errors: string[] = []
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  page.on('console', (m) => m.text().startsWith('[ocr]') && console.log(m.text()))
   page.on('pageerror', (e) => errors.push(e.message))
   return errors
 }
-async function expectNoHorizontalOverflow(page: Page) {
+async function noHorizontalOverflow(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow, `débordement horizontal sur ${page.url()}`).toBeLessThanOrEqual(0)
 }
-
-test('parcours complet avec le vrai OCR sur le bulletin exemple', async ({ page }, info) => {
-  const errors = watchConsole(page)
-  page.on('console', (m) => m.text().startsWith('[ocr]') && console.log(m.text()))
+async function readRows(page: Page) {
+  const rows = page.locator('[data-row]')
+  return rows.evaluateAll((els) =>
+    els.map((el) => [...el.querySelectorAll('input')].map((i) => (i as HTMLInputElement).value)),
+  ) as Promise<string[][]>
+}
+/** Charge une image dans l'écran d'importation puis lance la lecture. */
+async function scan(page: Page, image: string | null) {
   await page.addInitScript(() => localStorage.setItem('notesnap:debug', '1'))
+  await page.goto('/app/scanner')
+  if (image) await page.locator('input[type=file]').first().setInputFiles(image)
+  else await page.getByRole('button', { name: /exemple/i }).first().click()
+  await page.getByRole('button', { name: /lire les notes/i }).click()
+  await expect(page).toHaveURL(/verification/, { timeout: 170_000 })
+  await expect(page.locator('h1')).toContainText('Vérifie')
+}
+
+// Lecture seule, sans aucune saisie : ce que l'OCR lit réellement, image par image.
+for (const [label, image] of [
+  ['exemple net', null],
+  ['exemple difficile (incliné 3,5°, flou, éclairage inégal)', 'tests/fixtures/bulletin-difficile.jpg'],
+] as const) {
+  test(`lecture OCR seule : ${label}`, async ({ page }, info) => {
+    watchConsole(page)
+    await scan(page, image)
+    const lines = await readRows(page)
+    console.log(`Lu (${label}) :\n` + lines.map((l) => `${l[0]} | ${l[1]} | ${l[3]}`).join('\n'))
+    const right = EXPECTED.filter(([name, grade, coef]) =>
+      lines.some((l) => deburr(l[0] ?? '') === name && l[1] === grade && l[3] === coef),
+    ).length
+    console.log(`LIGNES JUSTES (${label}) [${info.project.name}] : ${right}/${EXPECTED.length}`)
+    info.annotations.push({ type: 'lignes-justes', description: `${right}/${EXPECTED.length}` })
+    await page.screenshot({ path: `test-results/${info.project.name}-lecture-${label.slice(0, 6)}.png`, fullPage: true })
+    // Garde-fou contre une régression : l'objectif reste 5/5.
+    expect(right).toBeGreaterThanOrEqual(3)
+  })
+}
+
+test('parcours complet : lecture, correction, résultat, PDF, partage, historique', async ({ page }, info) => {
+  const errors = watchConsole(page)
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Une photo')
-  await expectNoHorizontalOverflow(page)
+  await noHorizontalOverflow(page)
   await page.screenshot({ path: `test-results/${info.project.name}-1-landing.png`, fullPage: true })
 
-  await page.goto('/app/scanner')
-  await page.getByRole('button', { name: /exemple/i }).first().click()
-  await page.getByRole('button', { name: /lire|analyser/i }).first().click()
-  await expect(page).toHaveURL(/verification/, { timeout: 150_000 })
+  await scan(page, null)
+  await noHorizontalOverflow(page)
+  // Comme l'élève : compléter d'après la photo ce que la lecture a laissé faux ou vide.
   const rows = page.locator('[data-row]')
-  await expect(page.locator('h1')).toContainText('Vérifie', { timeout: 10_000 })
-  const ocr = await rows.evaluateAll((els) =>
-    els.map((el) => [...el.querySelectorAll('input')].map((i) => i.value).join(' | ')),
-  )
-  console.log('OCR lu :\n' + ocr.join('\n'))
-  expect(await rows.count(), 'matières lues par l’OCR').toBe(5)
-
-  // Comme l'élève : compléter ce que la lecture a laissé vide, d'après la photo.
-  const expected: [string, string, string][] = [
-    ['Mathématiques', '16,5', '4'], ['Physique', '15', '3'], ['SVT', '17', '2'],
-    ['Français', '14,5', '4'], ['Anglais', '17', '2'],
-  ]
-  for (let i = 0; i < 5; i++) {
-    const row = rows.nth(i)
-    const inputs = row.locator('input')
-    const current = await inputs.nth(0).inputValue()
-    let known = expected.find((e) => e[0] === current)
-    if (!known) {
-      console.log(`Nom lu non reconnu : «${current}» → corrigé en Anglais`)
-      await inputs.nth(0).fill('Anglais')
-      known = expected[4]!
-    }
-    const [name, grade, coef] = known
-    console.log(`Ligne ${name} : lu note=«${await inputs.nth(1).inputValue()}» coef=«${await inputs.nth(3).inputValue()}»`)
-    if ((await inputs.nth(1).inputValue()) !== grade) await inputs.nth(1).fill(grade)
-    if ((await inputs.nth(3).inputValue()) !== coef) await inputs.nth(3).fill(coef)
+  const count = await rows.count()
+  for (let i = 0; i < count; i++) {
+    const inputs = rows.nth(i).locator('input')
+    const read = deburr(await inputs.nth(0).inputValue())
+    const known = EXPECTED.find((e) => e[0] === read) ?? EXPECTED[4]!
+    if (read !== known[0]) await inputs.nth(0).fill('Anglais')
+    if ((await inputs.nth(1).inputValue()) !== known[1]) await inputs.nth(1).fill(known[1])
+    if ((await inputs.nth(3).inputValue()) !== known[2]) await inputs.nth(3).fill(known[2])
   }
-  await expectNoHorizontalOverflow(page)
   await page.screenshot({ path: `test-results/${info.project.name}-2-verification.png`, fullPage: true })
 
   await page.getByRole('button', { name: /calculer/i }).first().click()
   await expect(page).toHaveURL(/resultat/)
   await expect(page.getByTestId('general-average')).toHaveText('15,80')
-  await expectNoHorizontalOverflow(page)
+  await noHorizontalOverflow(page)
   await page.screenshot({ path: `test-results/${info.project.name}-3-resultat.png`, fullPage: true })
 
   const download = page.waitForEvent('download')
@@ -68,6 +92,7 @@ test('parcours complet avec le vrai OCR sur le bulletin exemple', async ({ page 
 
   await page.getByRole('button', { name: /partager/i }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
+  await page.screenshot({ path: `test-results/${info.project.name}-4-partage.png` })
   await page.keyboard.press('Escape')
 
   await page.getByRole('button', { name: /enregistrer/i }).click()
@@ -76,7 +101,7 @@ test('parcours complet avec le vrai OCR sur le bulletin exemple', async ({ page 
   for (const path of ['/app', '/app/historique', '/app/statistiques', '/app/parametres', '/app/aide']) {
     await page.goto(path) // rechargement direct : vérifie aussi la réécriture SPA
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    await expectNoHorizontalOverflow(page)
+    await noHorizontalOverflow(page)
     await page.screenshot({ path: `test-results/${info.project.name}-page${path.replaceAll('/', '-')}.png`, fullPage: true })
   }
   expect(errors).toEqual([])

@@ -5,7 +5,11 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 FONTS = Path("C:/Windows/Fonts")
-OUT = Path(__file__).resolve().parent.parent / "public" / "exemple-bulletin.jpg"
+ROOT = Path(__file__).resolve().parent.parent
+# `python scripts/make-sample.py difficile` : variante moins parfaite, réservée aux tests.
+HARD = len(__import__("sys").argv) > 1 and __import__("sys").argv[1] == "difficile"
+OUT = ROOT / "tests" / "fixtures" / "bulletin-difficile.jpg" if HARD else ROOT / "public" / "exemple-bulletin.jpg"
+ANGLE, BLUR, SHADE = (-3.5, 1.2, 0.45) if HARD else (1.5, 0.7, 0.30)
 W, H = 1320, 1010
 INK = (28, 30, 38)
 
@@ -49,15 +53,15 @@ for x in xs:
 d.text((70, bottom + 75), "Moyenne générale : 15,80/20", font=font("arialbd.ttf", 38), fill=INK, anchor="lm")
 
 # Bureau sombre, ombre portée, légère rotation.
-rng = np.random.default_rng(7)
+rng = np.random.default_rng(11 if HARD else 7)
 SW, SH = 1500, 1180
 grain = np.cumsum(rng.normal(0, 1, SH))
 grain = (grain - grain.mean()) / grain.std() * 5
 desk = np.ones((SH, SW, 3)) * np.array([112, 82, 58]) + grain[:, None, None]
 scene = Image.fromarray(desk.clip(0, 255).astype("uint8"))
 turn = {"expand": True, "resample": Image.Resampling.BICUBIC}
-mask = Image.new("L", (W, H), 255).rotate(1.5, **turn)
-sheet = page.rotate(1.5, **turn)
+mask = Image.new("L", (W, H), 255).rotate(ANGLE, **turn)
+sheet = page.rotate(ANGLE, **turn)
 at = ((SW - sheet.width) // 2, (SH - sheet.height) // 2)
 shadow = Image.new("L", (SW, SH), 0)
 shadow.paste(mask.point(lambda v: v * 0.5), (at[0] + 10, at[1] + 14))
@@ -66,8 +70,8 @@ scene.paste(sheet, at, mask)
 
 # Éclairage inégal, flou et bruit de capteur.
 yy, xx = np.mgrid[0:SH, 0:SW]
-light = 1.02 - 0.30 * (xx / SW * 0.6 + yy / SH * 0.4)
-pixels = np.asarray(scene.filter(ImageFilter.GaussianBlur(0.7))).astype(float)
+light = 1.02 - SHADE * (xx / SW * 0.6 + yy / SH * 0.4)
+pixels = np.asarray(scene.filter(ImageFilter.GaussianBlur(BLUR))).astype(float)
 pixels = pixels * light[..., None] * np.array([1.0, 0.985, 0.95]) + rng.normal(0, 3, (SH, SW, 1))
 Image.fromarray(pixels.clip(0, 255).astype("uint8")).save(OUT, quality=80, optimize=True)
 print(OUT, OUT.stat().st_size // 1024, "Ko")
