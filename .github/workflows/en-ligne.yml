@@ -1,0 +1,20 @@
+name: Vérification en ligne
+on:
+  workflow_dispatch:
+    inputs:
+      url: { description: "URL de production à tester", default: "https://notesnap-bay.vercel.app" }
+jobs:
+  en-ligne:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+        env: { BASE_URL: "${{ inputs.url }}" }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: captures-en-ligne, path: "test-results/", retention-days: 7 }
