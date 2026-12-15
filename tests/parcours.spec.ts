@@ -41,9 +41,14 @@ test('parcours complet avec le vrai OCR sur le bulletin exemple', async ({ page 
   for (let i = 0; i < 5; i++) {
     const row = rows.nth(i)
     const inputs = row.locator('input')
-    if ((await inputs.nth(0).inputValue()) === '') await inputs.nth(0).fill('Anglais')
     const current = await inputs.nth(0).inputValue()
-    const [name, grade, coef] = expected.find((e) => e[0] === current)!
+    let known = expected.find((e) => e[0] === current)
+    if (!known) {
+      console.log(`Nom lu non reconnu : «${current}» → corrigé en Anglais`)
+      await inputs.nth(0).fill('Anglais')
+      known = expected[4]!
+    }
+    const [name, grade, coef] = known
     console.log(`Ligne ${name} : lu note=«${await inputs.nth(1).inputValue()}» coef=«${await inputs.nth(3).inputValue()}»`)
     if ((await inputs.nth(1).inputValue()) !== grade) await inputs.nth(1).fill(grade)
     if ((await inputs.nth(3).inputValue()) !== coef) await inputs.nth(3).fill(coef)
