@@ -1,20 +1,54 @@
 <script setup lang="ts">
-import { CircleCheck, Plus, Trash2, TriangleAlert } from '@lucide/vue'
+import { CircleCheck, Eye, Plus, Trash2, TriangleAlert } from '@lucide/vue'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { periodLabel, PERIODS } from '@/domain/format'
 import { splitFraction } from '@/domain/grades'
 import type { DraftRow, RowAlert, RowField } from '@/domain/types'
+import { cloudAvailable } from '@/ocr/providers/cloud'
 import { useScanStore } from '@/stores/scan'
+import { useSettingsStore } from '@/stores/settings'
 
 const scan = useScanStore()
+const settings = useSettingsStore()
 const router = useRouter()
 const table = ref<HTMLElement>()
 const touched = ref(false)
 
-onMounted(() => {
-  if (!scan.rows.length && !scan.editing) router.replace({ name: 'import' })
+/** Relecture par IA : proposée seulement si le serveur a une clé et si la photo vient d'un scan. */
+const aiReady = ref(false)
+const rereading = ref(false)
+const rereadError = ref('')
+
+onMounted(async () => {
+  if (!scan.rows.length && !scan.editing) {
+    router.replace({ name: 'import' })
+    return
+  }
+  if (scan.file && scan.source === 'scan') aiReady.value = await cloudAvailable()
 })
+
+async function rereadWithAi() {
+  if (!scan.file || rereading.value) return
+  rereading.value = true
+  rereadError.value = ''
+  try {
+    const { scanImage } = await import('@/ocr/pipeline')
+    const { report, photo } = await scanImage(scan.file, {
+      rotation: scan.rotation,
+      languages: settings.languages,
+      defaultScale: settings.scale,
+      engine: 'cloud',
+      onProgress: () => undefined,
+    })
+    scan.loadReport(report, photo)
+    touched.value = false
+  } catch (e) {
+    rereadError.value = e instanceof Error ? e.message : 'La lecture par IA a échoué.'
+  } finally {
+    rereading.value = false
+  }
+}
 
 const checks = computed(() =>
   scan.rows.reduce((n, r) => n + (r.ocr?.alerts.filter((a) => a.level === 'check').length ?? 0), 0),
@@ -65,6 +99,14 @@ const cell = 'field !min-h-11 tabular-nums'
       <TriangleAlert class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
       {{ checks }} {{ checks > 1 ? 'valeurs demandent' : 'valeur demande' }} ton attention, signalée{{ checks > 1 ? 's' : '' }} ci-dessous.
     </p>
+    <section v-if="aiReady" class="mt-4 rounded-xl border border-line bg-surface px-4 py-3" aria-labelledby="ai-title" data-testid="ai-reread">
+      <h2 id="ai-title" class="flex items-center gap-2 text-base font-semibold"><Eye class="size-5 text-accent" aria-hidden="true" />La lecture te semble mauvaise ?</h2>
+      <p class="mt-1 text-sm text-muted">Une IA peut relire la photo, souvent mieux sur un document flou ou de travers. La photo est alors envoyée à un service externe : ce site ne la garde pas, mais le fournisseur la traite selon ses propres règles. Ne l’utilise qu’avec l’accord des personnes concernées. Les lignes ci-dessous seront remplacées.</p>
+      <div class="mt-3 flex flex-wrap items-center gap-3">
+        <button class="btn-outline" type="button" :disabled="rereading" @click="rereadWithAi">{{ rereading ? 'Lecture par IA en cours…' : 'Relire avec l’IA' }}</button>
+        <span v-if="rereadError" class="text-sm text-warn" role="alert">{{ rereadError }}</span>
+      </div>
+    </section>
     <p v-if="scan.printedAverage" class="mt-3 text-sm text-muted">Moyenne imprimée sur le document : <strong class="text-ink">{{ scan.printedAverage.value }}/{{ scan.printedAverage.scale }}</strong>. Tu pourras la comparer au calcul.</p>
 
     <div class="mt-6 grid gap-6" :class="scan.photoUrl ? 'xl:grid-cols-[22rem_1fr]' : ''">

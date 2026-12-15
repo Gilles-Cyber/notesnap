@@ -230,3 +230,59 @@ test('la lecture marche quand le navigateur refuse imageOrientation « from-imag
   await scan(page, 'tests/fixtures/bulletin-difficile.jpg')
   expect((await readRows(page)).length).toBeGreaterThanOrEqual(3)
 })
+
+test.describe('lecture par IA (serveur simulé)', () => {
+  test('sans clé sur le serveur, aucun bouton « Relire avec l’IA »', async ({ page }) => {
+    watchConsole(page)
+    await scan(page, 'tests/fixtures/bulletin-difficile.jpg')
+    await expect(page.getByTestId('ai-reread')).toHaveCount(0)
+  })
+
+  test('avec une clé, le bouton relit la photo et remplace les lignes', async ({ page }) => {
+    const errors = watchConsole(page)
+    let envoi: { type: string; octets: number } | null = null
+    await page.route('**/api/lire', async (route) => {
+      const request = route.request()
+      if (request.method() === 'GET') return route.fulfill({ json: { disponible: true } })
+      envoi = { type: request.headers()['content-type'] ?? '', octets: request.postDataBuffer()?.length ?? 0 }
+      return route.fulfill({
+        json: {
+          eleve: 'Marie Ngono', periode: 'trim1', bareme: 20, moyenne: null,
+          matieres: [
+            { nom: 'Mathématiques', note: 16.5, bareme: null, coefficient: 4, lu: 'Maths 16,5 4' },
+            { nom: 'Anglais', note: null, bareme: null, coefficient: 2, lu: 'Anglais ?? 2' },
+          ],
+        },
+      })
+    })
+    await scan(page, 'tests/fixtures/bulletin-difficile.jpg')
+    const card = page.getByTestId('ai-reread')
+    await expect(card).toBeVisible()
+    await expect(card).toContainText('envoyée à un service externe')
+    await card.getByRole('button', { name: /relire avec l.ia/i }).click()
+
+    await expect(page.locator('[data-row]')).toHaveCount(2)
+    const rows = await readRows(page)
+    expect(rows[0]?.slice(0, 2)).toEqual(['Mathématiques', '16,5'])
+    expect(rows[1]?.[0]).toBe('Anglais')
+    await expect(page.locator('[data-row]').nth(1)).toContainText('Note illisible')
+    expect(envoi).not.toBeNull()
+    expect(envoi!.type).toMatch(/^image\//)
+    expect(envoi!.octets).toBeGreaterThan(1000)
+    expect(errors).toEqual([])
+  })
+
+  test('une erreur du serveur est expliquée sans perdre la lecture locale', async ({ page }) => {
+    watchConsole(page)
+    await page.route('**/api/lire', (route) =>
+      route.request().method() === 'GET'
+        ? route.fulfill({ json: { disponible: true } })
+        : route.fulfill({ status: 429, json: { erreur: 'limite', message: 'Trop de lectures pour le moment, réessaie plus tard.' } }),
+    )
+    await scan(page, 'tests/fixtures/bulletin-difficile.jpg')
+    const before = await readRows(page)
+    await page.getByRole('button', { name: /relire avec l.ia/i }).click()
+    await expect(page.getByRole('alert').filter({ hasText: 'Trop de lectures' })).toBeVisible()
+    expect(await readRows(page)).toEqual(before)
+  })
+})

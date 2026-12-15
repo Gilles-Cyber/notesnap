@@ -1,6 +1,6 @@
 import { parseDocument } from './parser'
 import { preprocess } from './preprocess'
-import { activeProvider } from './registry'
+import { activeProvider, providerFor } from './registry'
 import { OcrError } from './types'
 import type { OcrLanguage, OcrProgress, ParsedReport } from './types'
 
@@ -8,6 +8,8 @@ export interface ScanOptions {
   rotation: 0 | 90 | 180 | 270
   languages: OcrLanguage[]
   defaultScale: number
+  /** `cloud` envoie la photo à une IA via le serveur ; `local` (défaut) ne la fait jamais quitter l'appareil. */
+  engine?: 'local' | 'cloud'
   onProgress(progress: OcrProgress): void
   signal?: AbortSignal
 }
@@ -38,7 +40,7 @@ export async function scanImage(
   assertActive()
   onProgress({ stage: 'prepare', ratio: 1 })
 
-  const output = await activeProvider().recognize({
+  const output = await providerFor(options.engine ?? 'local').recognize({
     ...images,
     languages,
     onProgress,

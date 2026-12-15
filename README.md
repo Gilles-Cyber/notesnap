@@ -56,6 +56,20 @@ Tailwind 4 produit du CSS récent. Un navigateur qui ne connaît pas `@layer` (C
 
 `public/manifest.webmanifest` et `public/sw.js` (écrit à la main, sans dépendance) rendent NoteSnap installable. Hors connexion, seul ce qui a déjà été chargé une fois fonctionne : l’app, les pages visitées et, après une première lecture, le moteur OCR. Le service worker ne stocke aucune donnée d’élève et n’est actif qu’en production. Les icônes viennent de `scripts/make-icons.py`.
 
+## Lecture par IA (optionnelle)
+
+Quand la lecture locale se trompe (photo floue, document de travers), l'écran de vérification peut proposer « Relire avec l'IA ». Le bouton n'apparaît que si le serveur a une clé.
+
+- La fonction serveur `api/lire.js` garde la clé ; elle n'est jamais envoyée au navigateur. L'image n'est ni enregistrée ni journalisée.
+- Variables d'environnement à définir dans Vercel (Settings → Environment Variables), puis redéployer :
+  - `IA_CLE` : la clé du fournisseur (obligatoire) ;
+  - `IA_FOURNISSEUR` : `anthropic` (défaut) ou `gemini` ;
+  - `IA_MODELE` : nom du modèle (défaut `claude-haiku-5-5` pour anthropic ; obligatoire pour gemini) ;
+  - `IA_LIMITE_HEURE` (30) et `IA_LIMITE_JOUR` (300) : garde-fous en mémoire, propres à chaque instance.
+- Fixe aussi une limite de dépense chez le fournisseur : les garde-fous ci-dessus ne remplacent pas un plafond de budget.
+- La photo part chez un tiers : n'utilise ce mode qu'avec l'accord des personnes concernées (ce sont souvent des enfants).
+- La lecture IA peut aussi se tromper : l'écran de vérification reste obligatoire.
+
 ## Déploiement
 
 Dépôt GitHub relié à Vercel : chaque push sur `main` redéploie. `vercel.json` réécrit les routes vers `index.html` (SPA) et pose les en-têtes de sécurité.
