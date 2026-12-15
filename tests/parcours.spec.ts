@@ -24,11 +24,12 @@ test('parcours complet avec le vrai OCR sur le bulletin exemple', async ({ page 
   await page.getByRole('button', { name: /lire|analyser/i }).first().click()
   await expect(page).toHaveURL(/verification/, { timeout: 150_000 })
   const rows = page.locator('[data-row]')
-  await expect(rows).toHaveCount(5)
+  await expect(page.locator('h1')).toContainText('Vérifie', { timeout: 10_000 })
   const ocr = await rows.evaluateAll((els) =>
     els.map((el) => [...el.querySelectorAll('input')].map((i) => i.value).join(' | ')),
   )
   console.log('OCR lu :\n' + ocr.join('\n'))
+  expect(await rows.count(), 'matières lues par l’OCR').toBe(5)
   await expectNoHorizontalOverflow(page)
   await page.screenshot({ path: `test-results/${info.project.name}-2-verification.png`, fullPage: true })
 

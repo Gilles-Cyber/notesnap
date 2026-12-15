@@ -46,3 +46,5 @@ public/ocr
 test-results
 playwright-report
 .vercel
+
+.vercel
