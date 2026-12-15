@@ -88,7 +88,7 @@ function parkWarm(entry: Warm) {
   entry.idle = setTimeout(() => dropWarm(entry), IDLE_MS)
 }
 
-async function startWorker(languages: OcrLanguage[], entry: () => Warm | undefined): Promise<Worker> {
+async function startWorker(languages: OcrLanguage[], entry: () => Warm): Promise<Worker> {
   const module = await import('tesseract.js')
   // Selon l'empaquetage, le module CommonJS est exposé directement ou sous `default`.
   const createWorker = module.createWorker ?? module.default.createWorker
@@ -100,10 +100,10 @@ async function startWorker(languages: OcrLanguage[], entry: () => Warm | undefin
     gzip: true,
     logger: ({ status, progress }) => {
       const mapped = toProgress(status, progress)
-      if (mapped) entry()?.session.onProgress(mapped)
+      if (mapped) entry().session.onProgress(mapped)
     },
     // Un script introuvable ne rejette pas toujours la promesse : on écoute aussi ce canal.
-    errorHandler: (error) => entry()?.session.fail(error),
+    errorHandler: (error) => entry().session.fail(error),
   })
 }
 
@@ -115,14 +115,13 @@ function acquire(languages: OcrLanguage[]): Warm {
     return warm
   }
   dropWarm()
+  // `entry` n'est lu qu'au premier message du moteur, bien après sa création.
   const entry: Warm = {
     key,
     busy: false,
     session: { onProgress: () => undefined, fail: () => undefined },
-    // Remplacé aussitôt : le démarrage a besoin de `entry` pour lui transmettre la progression.
-    worker: new Promise<Worker>(() => undefined),
+    worker: startWorker(languages, () => entry),
   }
-  entry.worker = startWorker(languages, () => entry)
   // Si le démarrage échoue, on n'en garde pas la trace : la prochaine lecture réessaie.
   entry.worker.catch(() => {
     if (warm === entry) warm = null
