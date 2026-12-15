@@ -31,7 +31,7 @@ const links = [
           </RouterLink>
         </nav>
         <button v-if="canInstall" type="button" class="btn-outline mt-auto !min-h-11 !text-sm" @click="install"><Download class="size-4" aria-hidden="true" />Installer l’app</button>
-        <p class="px-2 text-xs leading-relaxed text-muted" :class="canInstall ? '' : 'mt-auto'">Ta photo est lue dans ton navigateur. Tes analyses restent sur cet appareil.</p>
+        <p class="px-2 text-xs leading-relaxed text-muted" :class="canInstall ? '' : 'mt-auto'">Par défaut, ta photo est lue dans ton navigateur. Tes analyses restent sur cet appareil.</p>
       </div>
     </aside>
 

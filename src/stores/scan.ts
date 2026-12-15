@@ -24,6 +24,8 @@ export const useScanStore = defineStore('scan', () => {
   const printedAverage = ref<PrintedAverage | null>(null)
   /** Le nom du champ « Nom » vient de la lecture du bulletin : à faire vérifier. */
   const nameRead = ref(false)
+  /** Qui a lu la photo : le navigateur (par défaut) ou une IA externe, sur demande de l'élève. */
+  const readBy = ref<'local' | 'cloud'>('local')
   const editing = shallowRef<Analysis | null>(null)
   const result = shallowRef<Analysis | null>(null)
 
@@ -49,6 +51,7 @@ export const useScanStore = defineStore('scan', () => {
     source.value = 'manual'
     printedAverage.value = null
     nameRead.value = false
+    readBy.value = 'local'
     editing.value = null
     result.value = null
   }
@@ -62,7 +65,8 @@ export const useScanStore = defineStore('scan', () => {
     reset()
     rows.value = [emptyRow(), emptyRow(), emptyRow()]
   }
-  function loadReport(report: ParsedReport, photo: Blob) {
+  function loadReport(report: ParsedReport, photo: Blob, via: 'local' | 'cloud' = 'local') {
+    readBy.value = via
     if (photoUrl.value) URL.revokeObjectURL(photoUrl.value)
     photoUrl.value = URL.createObjectURL(photo)
     period.value = report.period
@@ -120,7 +124,7 @@ export const useScanStore = defineStore('scan', () => {
     return result.value
   }
   return {
-    file, rotation, photoUrl, rows, title, period, date, source, printedAverage, nameRead, editing, result,
+    file, rotation, photoUrl, rows, title, period, date, source, printedAverage, nameRead, readBy, editing, result,
     validations, subjects, hasErrors, canCompute,
     reset, setFile, startManual, loadReport, edit, addRow, removeRow, compute,
   }

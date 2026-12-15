@@ -66,7 +66,7 @@ Quand la lecture locale se trompe (photo floue, document de travers), l'écran d
   - `IA_FOURNISSEUR` : `anthropic` (défaut) ou `gemini` ;
   - `IA_MODELE` : nom du modèle (défaut `claude-haiku-5-5` pour anthropic ; obligatoire pour gemini) ;
   - `IA_LIMITE_HEURE` (30) et `IA_LIMITE_JOUR` (300) : garde-fous en mémoire, propres à chaque instance.
-- Fixe aussi une limite de dépense chez le fournisseur : les garde-fous ci-dessus ne remplacent pas un plafond de budget.
+- **Avant d'ajouter la clé, fixe un plafond de dépense chez le fournisseur.** `IA_LIMITE_HEURE` et `IA_LIMITE_JOUR` sont comptées en mémoire, propres à chaque instance de la fonction (elles repartent à zéro à chaque démarrage à froid) : elles freinent l'abus mais ne sont pas un plafond de dépense.
 - La photo part chez un tiers : n'utilise ce mode qu'avec l'accord des personnes concernées (ce sont souvent des enfants).
 - La lecture IA peut aussi se tromper : l'écran de vérification reste obligatoire.
 
@@ -77,6 +77,6 @@ Dépôt GitHub relié à Vercel : chaque push sur `main` redéploie. `vercel.jso
 ## Limites connues
 
 - L'OCR est fiable sur un bulletin imprimé, net et bien cadré ; il se trompe sur l'écriture manuscrite, les photos floues ou froissées et les tableaux très complexes. D'où l'étape de vérification obligatoire.
-- Poids mesuré (compressé) : la landing pèse environ 120 Ko (dont 54 Ko de polices). La première lecture télécharge environ 2,2 Mo (moteur 1,4 Mo, français 0,7 Mo, worker 33 Ko), une seule fois : ensuite tout est en cache. La photo n'est jamais envoyée. Pas de mode hors ligne garanti.
+- Poids mesuré (compressé) : la landing pèse environ 120 Ko (dont 54 Ko de polices). La première lecture télécharge environ 2,2 Mo (moteur 1,4 Mo, français 0,7 Mo, worker 33 Ko), une seule fois : ensuite tout est en cache. Par défaut la photo n'est jamais envoyée (sauf si l'élève appuie sur « Relire avec l'IA », option décrite plus haut). Pas de mode hors ligne garanti.
 - Données uniquement locales : vider les données du navigateur efface l'historique (utiliser l'export JSON des paramètres).
 - La moyenne et l'appréciation sont indicatives : seul le bulletin officiel fait foi.

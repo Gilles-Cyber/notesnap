@@ -50,7 +50,7 @@ const tips = [
     <section class="border-t border-line pt-8">
       <h2 class="text-xl">Confidentialité</h2>
       <p class="mt-3">
-        Ta photo est traitée dans ton navigateur. Elle n’est jamais envoyée ni conservée.
+        Par défaut, ta photo est traitée dans ton navigateur : elle n’est ni envoyée ni conservée. Elle ne part vers un service d’IA externe que si tu appuies sur « Relire avec l’IA », un bouton proposé seulement quand cette option est activée sur le site.
       </p>
       <p class="mt-3">
         Tes analyses sont enregistrées sur cet appareil seulement. Si tu effaces les données du navigateur, elles disparaissent : pense à

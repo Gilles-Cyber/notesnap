@@ -41,7 +41,7 @@ async function rereadWithAi() {
       engine: 'cloud',
       onProgress: () => undefined,
     })
-    scan.loadReport(report, photo)
+    scan.loadReport(report, photo, 'cloud')
     touched.value = false
   } catch (e) {
     rereadError.value = e instanceof Error ? e.message : 'La lecture par IA a échoué.'
@@ -112,7 +112,7 @@ const cell = 'field !min-h-11 tabular-nums'
     <div class="mt-6 grid gap-6" :class="scan.photoUrl ? 'xl:grid-cols-[22rem_1fr]' : ''">
       <figure v-if="scan.photoUrl" class="card h-fit overflow-hidden p-3 xl:sticky xl:top-6">
         <img :src="scan.photoUrl" alt="Ta photo redressée, pour comparer avec le tableau" class="max-h-96 w-full rounded-lg object-contain xl:max-h-[70vh]" />
-        <figcaption class="mt-2 text-xs text-muted">Ta photo, traitée dans ton navigateur</figcaption>
+        <figcaption class="mt-2 text-xs text-muted">{{ scan.readBy === 'cloud' ? 'Ta photo, envoyée à une IA pour la relecture' : 'Ta photo, traitée dans ton navigateur' }}</figcaption>
       </figure>
 
       <div ref="table" class="card p-4 sm:p-5">

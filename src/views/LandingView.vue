@@ -11,12 +11,12 @@ const links = [
   { href: '#essayer', label: 'Essayer' },
   { href: '#faq', label: 'FAQ' },
 ]
-const promises = ['Ta photo reste sur ton appareil', 'Gratuit et sans compte', 'Tu vérifies avant le calcul']
+const promises = ['Photo lue sur ton appareil par défaut', 'Gratuit et sans compte', 'Tu vérifies avant le calcul']
 const readsWell = ['Un bulletin imprimé, net', 'Une photo prise bien à plat, en pleine lumière', 'Un tableau cadré de près, sans ombre']
 const readsBadly = ['Les notes écrites à la main', 'Une photo floue ou prise de travers', 'Une feuille froissée, tachée ou pliée sur les chiffres']
 const faq = [
   { q: 'C’est vraiment gratuit ?', a: 'Oui. Tu n’as rien à payer et aucun compte à créer.' },
-  { q: 'Où vont mes photos ?', a: 'Nulle part. La lecture se fait dans ton navigateur, sur ton appareil : ta photo n’est pas envoyée sur un serveur.' },
+  { q: 'Où vont mes photos ?', a: 'Par défaut, nulle part : la lecture se fait dans ton navigateur, sur ton appareil, sans envoi vers un serveur. Si une relecture par IA est proposée sur ce site et que tu appuies sur « Relire avec l’IA », la photo est alors envoyée à un service externe : ce site ne la garde pas, mais le fournisseur la traite selon ses propres règles.' },
   { q: 'Et si mes notes sont sur 10 ou sur 100 ?', a: 'Indique le barème de la matière. NoteSnap ramène chaque note sur 20 avant de calculer : 7/10 compte comme 14/20.' },
   { q: 'Mon bulletin n’a pas de coefficients, ça marche ?', a: 'Oui. Sans aucun coefficient, tu obtiens la moyenne simple. Si seules certaines matières en ont un, les autres comptent avec un coefficient de 1.' },
   { q: 'Est-ce que ça marche hors ligne ?', a: 'Ce n’est pas garanti. La première lecture télécharge plusieurs Mo pour installer l’outil de lecture : fais-la de préférence avec une bonne connexion.' },
@@ -71,7 +71,7 @@ const faq = [
           </div>
         </li>
         <li class="step step-right">
-          <div><h3 class="text-3xl">2. Lecture</h3><p class="step-text">Ton navigateur repère les matières, les notes et les coefficients. Rien ne quitte ton appareil.</p></div>
+          <div><h3 class="text-3xl">2. Lecture</h3><p class="step-text">Ton navigateur repère les matières, les notes et les coefficients. Par défaut, rien ne quitte ton appareil.</p></div>
           <div class="relative mx-auto w-full max-w-sm overflow-hidden rounded-sm bg-[#fbf6e8] px-5 py-4 text-[#1d2922] shadow-soft" aria-hidden="true">
             <div v-for="line in [['Mathématiques', '16,5', '4'], ['Physique', '15', '3'], ['SVT', '17', '2'], ['Français', '14,5', '4']]" :key="line[0]" class="grid grid-cols-[1fr_4rem_3rem] items-center border-b border-[#1d2922]/20 py-2.5 text-center font-serif">
               <span class="text-left">{{ line[0] }}</span><span class="mx-auto rounded px-2 outline-2 outline-[#0e7a4e]">{{ line[1] }}</span><span class="mx-auto rounded px-2 outline-2 outline-[#0e7a4e]">{{ line[2] }}</span>

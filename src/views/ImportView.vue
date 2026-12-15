@@ -102,7 +102,7 @@ const tips = [
   <div>
     <CameraCapture v-if="filming" @capture="onCaptured" @close="filming = false" />
     <h1 class="text-3xl sm:text-4xl">Photographie ton bulletin</h1>
-    <p class="mt-2 max-w-prose text-muted">La photo est lue dans ton navigateur. Elle n’est envoyée nulle part ni conservée. Tu corriges ensuite chaque note avant le calcul.</p>
+    <p class="mt-2 max-w-prose text-muted">Par défaut, la photo est lue dans ton navigateur, sans être envoyée ni conservée. Elle ne part vers une IA externe que si tu le demandes après la lecture. Tu corriges ensuite chaque note avant le calcul.</p>
 
     <div class="mt-8 grid gap-6 lg:grid-cols-[1fr_20rem]">
       <section aria-label="Importer une image">

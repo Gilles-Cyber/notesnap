@@ -266,6 +266,9 @@ test.describe('lecture par IA (serveur simulé)', () => {
     expect(rows[0]?.slice(0, 2)).toEqual(['Mathématiques', '16,5'])
     expect(rows[1]?.[0]).toBe('Anglais')
     await expect(page.locator('[data-row]').nth(1)).toContainText('Note illisible')
+    // La légende ne doit plus affirmer que la photo est restée dans le navigateur.
+    await expect(page.getByText('Ta photo, envoyée à une IA pour la relecture')).toBeVisible()
+    await expect(page.getByText('Ta photo, traitée dans ton navigateur')).toHaveCount(0)
     expect(envoi).not.toBeNull()
     expect(envoi!.type).toMatch(/^image\//)
     expect(envoi!.octets).toBeGreaterThan(1000)
