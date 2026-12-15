@@ -27,6 +27,8 @@ self.addEventListener('fetch', (event) => {
   const { request } = event
   const url = new URL(request.url)
   if (request.method !== 'GET' || url.origin !== self.location.origin) return
+  // Fonctions serveur : jamais en cache, sinon « IA disponible ? » garderait une ancienne réponse.
+  if (url.pathname.startsWith('/api/')) return
 
   // Pages : le réseau d'abord (version à jour), sinon l'application déjà en cache.
   if (request.mode === 'navigate') {

@@ -232,6 +232,9 @@ test('la lecture marche quand le navigateur refuse imageOrientation « from-imag
 })
 
 test.describe('lecture par IA (serveur simulé)', () => {
+  // page.route ne voit pas les requêtes qui passent par le service worker : on le coupe pour simuler le serveur.
+  test.use({ serviceWorkers: 'block' })
+
   test('sans clé sur le serveur, aucun bouton « Relire avec l’IA »', async ({ page }) => {
     watchConsole(page)
     await scan(page, 'tests/fixtures/bulletin-difficile.jpg')
