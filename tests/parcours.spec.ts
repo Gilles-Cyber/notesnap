@@ -122,6 +122,8 @@ test('landing : la 3e puce reste lisible dès le début de l’animation', async
 
 test.describe('connexion lente', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'émulation réseau via CDP')
+  // Le bridage CDP ne s'applique pas aux requêtes du service worker : on le coupe pour mesurer le réseau lent.
+  test.use({ serviceWorkers: 'block' })
 
   test('l’exemple et les pages montrent un état de chargement, et un échec propose Réessayer', async ({ page }) => {
     const cdp = await page.context().newCDPSession(page)
