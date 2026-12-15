@@ -1,0 +1,53 @@
+# NoteSnap
+
+Photographie ton bulletin, vérifie les notes lues, obtiens ta moyenne pondérée. Application web 100 % frontend : la photo est lue dans le navigateur (Tesseract.js) et les analyses restent dans le `localStorage` de l'appareil. Aucun serveur, aucune clé API.
+
+Stack : Vue 3, TypeScript, Vite, Tailwind CSS 4, Vue Router, Pinia, Lucide, Chart.js, Tesseract.js, jsPDF.
+
+## Installation
+
+```bash
+npm install
+npm run dev        # copie d'abord les fichiers OCR dans public/ocr
+npm test           # tests Vitest (calculs, statistiques, analyse du texte OCR)
+npm run lint
+npm run build
+npm run preview    # puis : npm run test:e2e (Playwright, parcours complet avec le vrai OCR)
+```
+
+Node 22.12 ou plus. `npm run copy-ocr` copie le worker, le cœur WASM et les données de langue (français, anglais) de `node_modules` vers `public/ocr` : ils sont servis par le site lui-même, sans CDN, et ne sont téléchargés qu'au moment du scan.
+
+## Architecture
+
+```
+src/domain/   logique pure et testée : grades.ts (moyennes, validation), stats.ts, format.ts, text.ts
+src/ocr/      preprocess.ts (image) → provider (moteur) → parser.ts (texte → matières) ; pipeline.ts les enchaîne
+src/stores/   Pinia : analyses (historique), scan (analyse en cours), settings
+src/services/ storage.ts (seul accès au localStorage), pdf.ts
+src/views/    un écran par route ; components/ : coquille, logo, landing
+```
+
+Parcours : Importation → Lecture (progression réelle) → **Vérification** (tableau toujours modifiable) → Résultat → Enregistrer / PDF / Partager.
+
+Calculs : notes ramenées sur une échelle commune ; moyenne pondérée = Σ(note × coef) ÷ Σ coef ; moyenne simple si aucun coefficient ; une matière sans note n'est jamais comptée ; un coefficient manquant vaut 1 quand d'autres matières en ont. Les exemples de démonstration sont exclus des statistiques.
+
+Pour synchroniser plus tard (compte, base de données) : remplacer `services/storage.ts` et les actions du store `analyses` par des appels API ; les vues n'ont pas à changer.
+
+## Brancher un autre moteur OCR
+
+1. Implémenter `OcrProvider` (`src/ocr/types.ts`) : `recognize()` reçoit l'image nettoyée, la version binarisée et la photo d'origine.
+   - moteur classique : renvoyer `{ kind: 'words', document }` (mots + positions), le parser fait le reste ;
+   - IA multimodale : renvoyer `{ kind: 'table', report }` avec les lignes déjà structurées.
+2. L'ajouter dans `src/ocr/registry.ts`.
+3. **Ne mettre aucune clé secrète dans le frontend** : appeler une fonction serveur (ex. Vercel Function) qui garde la clé, et déclarer `runsLocally: false` pour que l'interface prévienne l'élève que l'image quitte son appareil.
+
+## Déploiement
+
+Dépôt GitHub relié à Vercel : chaque push sur `main` redéploie. `vercel.json` réécrit les routes vers `index.html` (SPA) et pose les en-têtes de sécurité.
+
+## Limites connues
+
+- L'OCR est fiable sur un bulletin imprimé, net et bien cadré ; il se trompe sur l'écriture manuscrite, les photos floues ou froissées et les tableaux très complexes. D'où l'étape de vérification obligatoire.
+- La première lecture télécharge plusieurs Mo (moteur + langue). Pas de mode hors ligne garanti.
+- Données uniquement locales : vider les données du navigateur efface l'historique (utiliser l'export JSON des paramètres).
+- La moyenne et l'appréciation sont indicatives : seul le bulletin officiel fait foi.
