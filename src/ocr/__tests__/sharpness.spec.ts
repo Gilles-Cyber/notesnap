@@ -27,7 +27,7 @@ function blur(gray: number[]): number[] {
 
 describe('sharpness', () => {
   it('vaut 0 sur un à-plat', () => {
-    expect(sharpness(new Array(W * H).fill(128), W, H)).toBe(0)
+    expect(sharpness(Array.from({ length: W * H }, () => 128), W, H)).toBe(0)
   })
   it('classe une image nette au-dessus de la même image floue', () => {
     expect(sharpness(checker, W, H)).toBeGreaterThan(sharpness(blur(checker), W, H) * 2)
