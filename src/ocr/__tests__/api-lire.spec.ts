@@ -43,7 +43,7 @@ describe('fonction serveur /api/lire', () => {
   it('sans clé : indisponible, et aucune image n’est traitée', async () => {
     const api = await load()
     expect(await api.GET().json()).toEqual({ disponible: false })
-    const fetchMock = vi.fn()
+    const fetchMock = vi.fn<typeof fetch>()
     vi.stubGlobal('fetch', fetchMock)
     const response = await post(api)
     expect(response.status).toBe(503)
@@ -55,7 +55,7 @@ describe('fonction serveur /api/lire', () => {
     const api = await load()
     expect(await api.GET().json()).toEqual({ disponible: true })
 
-    const fetchMock = vi.fn().mockResolvedValue(
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
       reponseIa({
         eleve: 'Marie Ngono',
         periode: 'mars',
@@ -88,7 +88,7 @@ describe('fonction serveur /api/lire', () => {
   it('refuse un autre site, un mauvais format, une image qui n’en est pas une et une image trop lourde', async () => {
     vi.stubEnv('IA_CLE', 'k')
     const api = await load()
-    const fetchMock = vi.fn()
+    const fetchMock = vi.fn<typeof fetch>()
     vi.stubGlobal('fetch', fetchMock)
     expect((await post(api, { origin: 'https://autre-site.test' })).status).toBe(403)
     expect((await post(api, { type: 'text/plain' })).status).toBe(415)
@@ -101,7 +101,7 @@ describe('fonction serveur /api/lire', () => {
     vi.stubEnv('IA_CLE', 'k')
     vi.stubEnv('IA_LIMITE_HEURE', '2')
     const api = await load()
-    vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Promise.resolve(reponseIa({ matieres: [] }))))
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockImplementation(() => Promise.resolve(reponseIa({ matieres: [] }))))
     const same = { extra: { 'x-forwarded-for': '203.0.113.9' } }
     expect((await post(api, same)).status).toBe(200)
     expect((await post(api, same)).status).toBe(200)
@@ -111,7 +111,7 @@ describe('fonction serveur /api/lire', () => {
   it('une panne du fournisseur ne fuit aucun détail', async () => {
     vi.stubEnv('IA_CLE', 'cle-secrete')
     const api = await load()
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{"error":"cle-secrete invalide"}', { status: 401 })))
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(new Response('{"error":"cle-secrete invalide"}', { status: 401 })))
     const response = await post(api)
     expect(response.status).toBe(502)
     expect(await response.text()).not.toContain('cle-secrete')
