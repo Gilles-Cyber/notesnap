@@ -215,3 +215,18 @@ test('la feuille de style est bien appliquée (pas de page sans style)', async (
   expect(largeur).toBeGreaterThanOrEqual(0)
   expect(largeur).toBeLessThanOrEqual(2)
 })
+
+test('la lecture marche quand le navigateur refuse imageOrientation « from-image » (Chrome non mis à jour)', async ({ page }) => {
+  watchConsole(page)
+  await page.addInitScript(() => {
+    const original = window.createImageBitmap.bind(window) as (...args: unknown[]) => Promise<ImageBitmap>
+    window.createImageBitmap = ((image: unknown, options?: { imageOrientation?: string }) => {
+      if (options?.imageOrientation === 'from-image') {
+        return Promise.reject(new TypeError("The provided value 'from-image' is not a valid enum value of type ImageOrientation."))
+      }
+      return original(image, options)
+    }) as typeof window.createImageBitmap
+  })
+  await scan(page, 'tests/fixtures/bulletin-difficile.jpg')
+  expect((await readRows(page)).length).toBeGreaterThanOrEqual(3)
+})

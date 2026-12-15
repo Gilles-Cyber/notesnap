@@ -302,13 +302,40 @@ async function straighten(bitmap: ImageBitmap, rotation: number): Promise<Surfac
   return drawRotated(bitmap, width, height, rotation - skew)
 }
 
+/**
+ * Ouvre l'image en respectant son orientation EXIF. Certaines versions de Chrome (téléphones non
+ * mis à jour) refusent la valeur « from-image » et lèvent une erreur : on retombe alors sur
+ * l'élément <img>, qui applique l'orientation lui-même dans tous les navigateurs.
+ */
+async function decode(file: Blob): Promise<ImageBitmap> {
+  try {
+    return await createImageBitmap(file, { imageOrientation: 'from-image' })
+  } catch {
+    // Solution de repli ci-dessous.
+  }
+  const url = URL.createObjectURL(file)
+  try {
+    const image = new Image()
+    image.src = url
+    await image.decode()
+    const { naturalWidth: width, naturalHeight: height } = image
+    if (!width || !height) throw new Error('image vide')
+    const scale = Math.min(1, Math.sqrt(MAX_PIXELS / (width * height)))
+    const { canvas, context } = createSurface(width * scale, height * scale)
+    context.drawImage(image, 0, 0, canvas.width, canvas.height)
+    return await createImageBitmap(canvas)
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
 export async function preprocess(
   file: Blob,
   rotation: 0 | 90 | 180 | 270,
 ): Promise<{ image: Blob; binarized: Blob; original: Blob }> {
   let bitmap: ImageBitmap
   try {
-    bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
+    bitmap = await decode(file)
   } catch (error) {
     throw new OcrError(
       'unreadable-image',
