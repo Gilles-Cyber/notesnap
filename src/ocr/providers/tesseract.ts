@@ -115,7 +115,13 @@ function acquire(languages: OcrLanguage[]): Warm {
     return warm
   }
   dropWarm()
-  const entry = { key, busy: false, session: { onProgress: () => undefined, fail: () => undefined } } as Warm
+  const entry: Warm = {
+    key,
+    busy: false,
+    session: { onProgress: () => undefined, fail: () => undefined },
+    // Remplacé aussitôt : le démarrage a besoin de `entry` pour lui transmettre la progression.
+    worker: new Promise<Worker>(() => undefined),
+  }
   entry.worker = startWorker(languages, () => entry)
   // Si le démarrage échoue, on n'en garde pas la trace : la prochaine lecture réessaie.
   entry.worker.catch(() => {
