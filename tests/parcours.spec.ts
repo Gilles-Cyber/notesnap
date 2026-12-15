@@ -14,6 +14,8 @@ async function expectNoHorizontalOverflow(page: Page) {
 
 test('parcours complet avec le vrai OCR sur le bulletin exemple', async ({ page }, info) => {
   const errors = watchConsole(page)
+  page.on('console', (m) => m.text().startsWith('[ocr]') && console.log(m.text()))
+  await page.addInitScript(() => localStorage.setItem('notesnap:debug', '1'))
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Une photo')
   await expectNoHorizontalOverflow(page)
